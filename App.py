@@ -1,6 +1,7 @@
 #importing Json
 import json 
-
+#import reportlab
+#print(reportlab.__version__)
 #add a dict with building and adress
 buildings = [
     {   "name": "Buiding 1",
@@ -46,6 +47,7 @@ def view_tenants(tenants_list):
         # asking user to input an index to get the info of the tenant they wish to see
         # then since the index printed will be from 1 to lenght of tenant_list then we subtract -1 to match the index of the list:
         user_input = int(input("\nInput a tenant index number: ") ) - 1
+
 
         # a condition to check the int value the user entered which should be among the len of the teanant_list
         #if not return an error and inform user to input number from 1 to the length of tenants_list
@@ -202,31 +204,101 @@ def record_payments(filtered_tenants_list,tenant_database):
         print (f"Error occured!!! There are only {len(filtered_tenants_list)} Tenants in this Building, Please enter a number (e.g., 1, 2, 3).")
         return
 
+
+
     # a selected_tenant which is a dict of the selected tenants user selects from the list displayed
     tenant_selected = filtered_tenants_list [user_input ]
+
+    filtered_building = tenant_selected ["building"]
+    filtered_tenants_name  = tenant_selected ["name"]
+    filtered_tenants_email = tenant_selected["email"] 
+    filtered_tenants_payments = tenant_selected["payments"]
+    filtered_apartment_number  = tenant_selected["apartment_number"]
+    filtered_tenant_rent = tenant_selected ["rent_amount"]
+    filtered_tenant_duedate = tenant_selected ["due_date"]
+
+      
+
+   #Ask user for new payment record
     new_payment = int(input ("Enter amount: "))
     new_paymen_date = input("Enter Date (YYYY-MM-DD): ")
 
-    new_amount_details  = {"amount": new_payment ,"date": new_paymen_date}
+    receipt_no = 0
+    apt = 0
+    if filtered_building == 1 or filtered_building == 2:
+        receipt_no +=1
+
+    new_amount_details  = {"amount": new_payment ,"date": new_paymen_date,"receipt_no":f"B{filtered_building}-APT{filtered_apartment_number}-{receipt_no :03d}"}
     
     tenant_selected["payments"].append(new_amount_details)
 
+
+    #calculate the balance and provide it as remaining amount in receipts
+    total_amount = []
+    for payments  in filtered_tenants_payments: 
+        total_amount.append (payments["amount"])  
+    balance = sum(total_amount)
+
+
+    
+
     #save the tenant new Payment record without formatting the whole database. 
     save_tenants(tenant_database)
-    print ("Payment Details was Saved Successfully")
+    print ("\nPayment Details was Saved Successfully")
 
-    send_process = input("Do you wish to generate Receipt Pdf and foward to email (y/n)? ").lower()
+
+    send_process = input("\nDo you wish to generate Receipt Pdf and foward to email (y/n)? ").lower()
 
     # condition to check the what user inputed previously on send process
     if send_process == "y" :
  
         latest_amount = new_payment
         latest_date   = new_paymen_date
-        filtered_tenants_name  = tenant_selected ["name"]
-        filtered_tenants_email = tenant_selected["email"] 
 
-        print(f"\nAmount Received:₦{latest_amount} from {filtered_tenants_name}on {latest_date}. ")
-        print(f"Sending Receipt in Pdf to Email:{filtered_tenants_email}")
+
+       #this calculate the main balance after calculating the to total amount paid throughout by tenant up till date which give te outstanding amount
+        main_balance  = filtered_tenant_rent - balance
+
+        status  = ""
+        if balance > filtered_tenant_rent:
+            status = "Complete"
+        
+        else:
+            status = "Partial"
+        # to generate pdf receipt 
+        receipt_data = {
+            "receipt_no",
+            "tenant_name",
+            "building",
+            "apartment",
+            "payment_date",
+            "amount_received",
+            "annual_rent",
+            "total_paid",
+            "outstanding_balance",
+            "due_date"
+        }
+
+        print(
+              f"\n                      RENT PAYMENT RECEIPT"
+              f"\n*************************************************************************"
+              f"\nReceipt No:  B{filtered_building}-APT{filtered_apartment_number}-{receipt_no :03d}"
+              f"\nDate Issued: {latest_date}\n"
+              f"-------------------------------------------------------------------------"
+              f"\nReceived From: Mr. {filtered_tenants_name} "
+              f"\nApartment:     Building {filtered_building}\n"
+              f"\nPayment Date:        {latest_date}"
+              f"\nAmount Received:     ₦{latest_amount:,d}\n"
+              f"--------------------------------------------------------------------------"
+              f"\nAnnual Rent Due:     ₦{filtered_tenant_rent:,d}"
+              f"\nTotal Paid To Date:  ₦{balance:,d}"
+              f"\nOutstanding Balance: ₦{main_balance:,d}\n"
+              f"Payment Description:   {status} rent payment toward annual lease due {filtered_tenant_duedate}"
+              f"\n**************************************************************************"
+              )
+
+        
+        print(f"\nSending Receipt in Pdf to Email:{filtered_tenants_email}")
 
     else: 
         print("Email failed to Send")
@@ -261,6 +333,7 @@ for i,all_buildings in enumerate(buildings,1):
     print (f"{i}. {all_buildings_name}\n   Address:{all_buildings_address}")
 
 
+#---------------------------------------------------------MAIN BODY---------------------------
 # load tenant info from the tenants.json file created.
 tenants = load_tenants()
 # here user selects a building
@@ -294,6 +367,7 @@ if app_options == 1:
 
 
     building_tenants = get_building_tenants(tenants,selected_building)
+    
     # if building tenants is an empty list we assume there are no tenants there yet. 
     if not building_tenants:
         print("No tenants found for this building yet.")
