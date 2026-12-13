@@ -14,11 +14,9 @@ export default function Index() {
         data={buildings}
         keyExtractor={(b) => b.id}
         renderItem={({ item }) => (
-          <Pressable onPress={() => router.push(`/building/${item.id}`)}>
-            <View style={styles.card}>
-              <Text style={styles.name}>{item.name}</Text>
-              <Text>{item.address}</Text>
-            </View>
+          <Pressable onPress={() => router.push(`/building/${item.id}`)} style={styles.card}>
+            <Text style={styles.name}>{item.name}</Text>
+            <Text>{item.address}</Text>
           </Pressable>
         )}
       />
